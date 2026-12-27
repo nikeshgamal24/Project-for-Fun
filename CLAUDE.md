@@ -97,7 +97,7 @@ The official forecast gives only yes or no for high-demand days, so compare with
 ## 6. Rules for a fair test
 
 1. Train on 2024 and 2025. Test on 2026 **once**, in milestone 4. Before that, 2026 may be loaded and checked for missing rows, but not used for charts, choices or scores.
-2. Never shuffle. Use five time-based folds, split by whole days. Fold 1 trains on 2024 and checks on the first fifth of 2025. Each next fold adds the part just checked to training and checks on the next fifth. This way every fold has seen all seasons.
+2. Never shuffle. Use five time-based folds, split by whole days. Fold 1 trains on 2024 and checks on the first fifth of 2025. Each next fold adds the part just checked to training and checks on the next fifth. This way every fold has seen all seasons. Leave a one-day gap: the last day before each check part is not used for training, because on the morning we predict its demand is not complete yet.
 3. Learn scaling and the top-10% limit from the training part of each fold only.
 4. High-demand days bunch in some seasons. Count them per fold, and pool all fold predictions before computing PR-AUC.
 5. Choose the warning cutoff from the pooled fold predictions, never from 2026. Rule: recall of at least 80%, then the highest precision. If precision is below 50%, show me the precision-recall chart and let me decide.
@@ -150,7 +150,7 @@ Each milestone has its own folder in `docs/` and in `reports/`:
 
    **STOP** until I approve, then commit to git.
 
-**Status:** [x] 1  [ ] 2  [ ] 3  [ ] 4  [ ] 5
+**Status:** [x] 1  [x] 2  [ ] 3  [ ] 4  [ ] 5
 
 ## 9. Folders
 

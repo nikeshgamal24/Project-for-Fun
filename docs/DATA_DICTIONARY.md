@@ -1,9 +1,9 @@
 # Data dictionary
 
-The files in `data/processed/`, written by `src/load.py`. All numbers below were read from the files on 2026-12-27.
+The files in `data/processed/`: the first three are written by `src/load.py` (milestone 1), the two feature files by `src/features.py` (milestone 2). All numbers below were read from the files on 2026-12-27.
 The examples are from **Wednesday, July 16, 2025, 4 to 5 PM Eastern** (hour ending 17 = 21:00 UTC).
 
-## The three files
+## The files
 
 | File | What it contains | One row means | Rows | Made from | Used later by |
 | --- | --- | --- | --- | --- | --- |
@@ -11,7 +11,12 @@ The examples are from **Wednesday, July 16, 2025, 4 to 5 PM Eastern** (hour endi
 | `area_hourly.csv` | The same hours, but one row per grid area, before adding up | One hour for one area (DUK, CPLE or CPLW) | 78,552 (3 × 26,184) | The six EIA-930 CSV files in `data/raw/` | Milestone 1 report (before and after tables); milestone 4 check of the July 25, 2026 CPLE forecast |
 | `weather_cities.csv` | The saved weather download, so reruns give the same weather | One hour for one city | 157,248 (6 cities × 26,208 hours, 2024-01-01 00:00 to 2026-12-27 23:00 UTC) | Open-Meteo Previous Runs API | `src/load.py` (read on reruns instead of downloading again); milestone 1 report |
 
+| `features_hourly.csv` | The inputs for the hourly model, the baseline, the target and the official forecast | One hour of day D | 26,184 (same hours as `hourly.csv`) | `hourly.csv` | Milestone 2 baseline scores; milestones 3 and 4 hourly models |
+| `features_daily.csv` | The inputs for the high-demand model, plus the real and official peaks | One day D | 1,091 (2024-01-01 to 2026-12-26) | `hourly.csv` | Milestone 2 official warning scores; milestones 3 and 4 high-demand models |
+
 `area_hourly.csv` is saved **after** cleaning, so its 0 MW forecasts are already empty.
+
+The high-demand **label** is not stored in `features_daily.csv`, because its limit is learned again inside each fold (see `reports/m2/details.md`).
 
 ## Every column
 
@@ -38,6 +43,28 @@ The examples are from **Wednesday, July 16, 2025, 4 to 5 PM Eastern** (hour endi
 | weather_cities | `city` | One of Charlotte, Greensboro, Greenville SC, Raleigh, Wilmington, Asheville | name | `Charlotte` | Never |
 | weather_cities | `area` | The grid area the city belongs to | code | `DUK` | Never |
 
+## Columns of the feature files (milestone 2)
+
+D is the day predicted. Examples are Wednesday, July 16, 2025; hourly ones are for hour ending 17. `utc_end`, `date`, `hour_number`, `local_end`, `weekday`, `month`, `is_holiday`, `humidity`, `demand` and `forecast` are copied from `hourly.csv` and mean the same as above.
+
+| File | Column | Simple meaning | Unit | Example | When it can be empty |
+| --- | --- | --- | --- | --- | --- |
+| features_hourly | `hour` | Hour ending on the Eastern clock (midnight = 24). Differs from `hour_number` on clock-change days | 1-24 | `17` | Never |
+| features_hourly | `temp_f` | The 2-day-old forecast temperature in °F | °F | `92.31` | 462 hours before 2024-01-20 12:00 UTC |
+| features_hourly | `heating_deg` | max(0, 65 − `temp_f`): how much heating is needed | °F | `0.0` | Same as `temp_f` |
+| features_hourly | `cooling_deg` | max(0, `temp_f` − 65): how much cooling is needed | °F | `27.31` | Same as `temp_f` |
+| features_hourly | `same_hour_d2` | Adjusted demand at the same clock hour on D-2 | MW | `33660` (Jul 14) | 48 hours: Jan 1-2, 2024 (no D-2 in the data) |
+| features_hourly | `same_hour_d7` | Adjusted demand at the same clock hour on D-7 | MW | `33759` (Jul 9) | 168 hours: Jan 1-7, 2024 |
+| features_hourly | `avg_d8_d2` | Average adjusted demand over all hours of D-8 to D-2 | MW | `24962.4` (Jul 8-14) | 192 hours: Jan 1-8, 2024 |
+| features_hourly | `baseline` | The baseline guess: same as `same_hour_d7` | MW | `33759` | Same as `same_hour_d7` |
+| features_daily | `temp_max`, `temp_min`, `temp_avg` | Highest, lowest and average forecast temperature of D | °F | `92.88`, `72.80`, `81.76` | 20 days (Jan 1-20, 2024: weather missing or incomplete) |
+| features_daily | `weather_ok` | True if every hour of D has weather | True/False | `True` | Never |
+| features_daily | `peak` | Highest real demand of D. Used only for the label | MW | `32293` | 3 days: Nov 2, 2025, Nov 1, 2026, Dec 26, 2026 |
+| features_daily | `demand_ok` | True if every hour of D has real demand. Only such days get a label | True/False | `True` | Never |
+| features_daily | `official_peak` | Highest hour of the official forecast for D. Used for the official warning, never as an input | MW | `32873` | 28 days: Nov 2, 2025, Nov 1, 2026 and Jan 17-Feb 11, 2026 |
+| features_daily | `forecast_ok` | True if every hour of D has an official forecast | True/False | `True` | Never |
+| features_daily | `peak_d2`, `peak_d7` | Highest adjusted demand on D-2 and D-7 | MW | `33660`, `33759` | 2 and 7 days at the start of January 2024 |
+
 **Ranges in `hourly.csv`:** `temp_c` from −11.1 to 38.7 °C, and `humidity` from 17.0 to 99.6%.
 
 ## From raw files to processed files
@@ -51,4 +78,9 @@ data/raw/
 Open-Meteo API ──(6 cities, 2-day-old forecast)──► weather_cities.csv ──(average, weight)──► hourly.csv  (26,184 rows)
                                                                                      ▲
 holidays library (US + North Carolina) ──────────────────────────────(holiday mark)──┘
+                                                                                     │
+                                                       (src/features.py, milestone 2)│
+                                                                   ┌─────────────────┴─────────────────┐
+                                                                   ▼                                   ▼
+                                                     features_hourly.csv (26,184)          features_daily.csv (1,091)
 ```
