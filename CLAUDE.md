@@ -31,7 +31,7 @@ Predict electricity demand in Duke Energy's Carolinas area for every hour of **t
 - **Example day: Wednesday, July 16, 2025.** Use it in every milestone so I can follow the same day. From milestone 4, also show one 2026 day. If its data is not complete, tell me and suggest another day.
 - Reports made by a script must be changed in the script, not by hand, or the change is lost on the next run.
 
-**Not in this version:** deep learning, clustering, PCA, Isolation Forest, stacking, EIA API, live updates, FastAPI, Docker, GitHub Actions.
+**Not in this version:** deep learning, clustering, PCA, Isolation Forest, EIA API, live updates, FastAPI, Docker, GitHub Actions.
 
 ## 3. Data
 
@@ -89,8 +89,18 @@ The Python `holidays` library, US with North Carolina.
 
 | Question | Baseline | Models | Main measure | Also report |
 | --- | --- | --- | --- | --- |
-| Demand each hour? | Same hour last week | Ridge, Random Forest, LightGBM | MAE (MWh) | RMSE, MAPE |
-| High-demand day? | Official forecast above the limit | Logistic Regression, Random Forest, with class weights | PR-AUC | Precision, recall, confusion matrix |
+| Demand each hour? | Same hour last week | Ridge, Random Forest, LightGBM, XGBoost, CatBoost; also the average of the last three, and stacking | MAE (MWh) | RMSE, MAPE |
+| High-demand day? | Official forecast above the limit | Logistic Regression, Random Forest, SVM, with class weights; and the best hourly model above the limit | PR-AUC | Precision, recall, confusion matrix |
+
+This is the final list of models and techniques. Do not add more.
+
+- **The warning we use:** the best hourly model, warning if its highest hour is above the limit. Not SVM. This was decided before any 2026 result was seen.
+- **2% rule:** if two hourly models are within 2% of each other, take the simpler one, in this order: Ridge, Random Forest, LightGBM, XGBoost, CatBoost.
+- **Average and stack:** compare them on folds 2 to 5 only, because the stack needs an earlier fold to learn its weights. Use them only if they are more than 2% better than the best single model.
+- **SVM** is only for the warning question, and its output is a score, not a probability.
+- **1% rule for settings:** after the wide search (149 combinations) came one fine search (205). A model's settings change only if the fold score is at least 1% better.
+- **Locked:** the choices in `reports/m3/choices.json` are final for the 2026 test. No more tuning. `src/try_params.py` is only for learning and never changes them.
+- **Milestone 4 is paused** until I say start.
 
 The official forecast gives only yes or no for high-demand days, so compare with it on precision and recall. Do not use accuracy: always saying "no" would score about 90%.
 
@@ -111,7 +121,7 @@ The official forecast gives only yes or no for high-demand days, so compare with
 One Streamlit page. Pick a day in 2026 and see:
 
 - Our 24-hour forecast, the official forecast and the real demand on one chart
-- The high-demand warning, its probability, and the hours to avoid (taken from our forecast, because peaks move with the season)
+- The high-demand warning, how many MW our highest hour is above or below the limit, and the hours to avoid (taken from our forecast, because peaks move with the season)
 
 Say on the page that it shows past days, not live forecasts.
 
@@ -150,7 +160,7 @@ Each milestone has its own folder in `docs/` and in `reports/`:
 
    **STOP** until I approve, then commit to git.
 
-**Status:** [x] 1  [x] 2  [ ] 3  [ ] 4  [ ] 5
+**Status:** [x] 1  [x] 2  [x] 3  [ ] 4  [ ] 5
 
 ## 9. Folders
 
@@ -159,10 +169,11 @@ CLAUDE.md
 README.md
 requirements.txt
 app.py              # Streamlit
+my_params.json      # my own settings to try, never overwritten by a script
 data/
   raw/              # CSV files, not in git
   processed/        # cleaned data, not in git
-src/                # load.py, explore.py, features.py, train.py, evaluate.py
+src/                # load.py, explore.py, features.py, train.py, stack.py, evaluate.py, compare.py, try_params.py
 tests/
 docs/
   VERSION2_IDEAS.md
@@ -174,11 +185,13 @@ reports/
     details.md      # everything else
     charts/         # by_hour.png, by_month.png, vs_temperature.png, holiday_effect.png
   m2/ ... m5/       # same layout
+                    # m3 also has choices.json, best_params.json, all_params.csv, my_tries.csv;
+                    # "_wide" in a name = result of the wide search, before the fine search
 ```
 
 Create a milestone's folders only when that milestone starts.
 
-**Tools:** Python, pandas, scikit-learn, LightGBM, Streamlit, pytest. Use a fixed random seed.
+**Tools:** Python, pandas, scikit-learn, LightGBM, XGBoost, CatBoost, Streamlit, pytest. Use a fixed random seed.
 
 ## 10. Limits to state in the README
 

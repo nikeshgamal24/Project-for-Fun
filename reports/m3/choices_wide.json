@@ -1,0 +1,21 @@
+{
+  "hourly": {
+    "model": "CatBoost",
+    "settings": {
+      "depth": 4,
+      "iterations": 2000,
+      "learning_rate": 0.05,
+      "l2_leaf_reg": 3
+    },
+    "fold_mae": 837.5
+  },
+  "warning": {
+    "model": "the hourly model (CatBoost)",
+    "rule": "warn if its highest predicted hour is at or above the limit",
+    "limit": "top 10% of the daily peaks of the training days",
+    "caught": 46,
+    "false_alarms": 6,
+    "fold_prauc": 0.8976,
+    "decided": "by the user, before any 2026 result"
+  }
+}

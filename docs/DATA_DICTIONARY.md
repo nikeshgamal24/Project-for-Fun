@@ -67,6 +67,28 @@ D is the day predicted. Examples are Wednesday, July 16, 2025; hourly ones are f
 
 **Ranges in `hourly.csv`:** `temp_c` from −11.1 to 38.7 °C, and `humidity` from 17.0 to 99.6%.
 
+## Files of milestone 3
+
+Written by `src/train.py`, from 2024 and 2025 only. These are the results of the fine search. The same three files with `_wide` in the name hold the wide search that came before it (112 hourly and 37 warning combinations, 745 trainings). `m3_training.log` is the progress log of the last training.
+
+| File | One row is | Columns |
+| --- | --- | --- |
+| `m3_hourly_predictions.csv` (8,735 rows) | One check hour of 2025 | `utc_end`, `date`, `hour`, `fold`, real `demand`, official `forecast`, `baseline`, and one forecast column (MW) for each of the 173 hourly combinations |
+| `m3_daily_predictions.csv` (364 rows) | One check day of 2025 | `date`, `fold`, real `peak`, the fold's `limit`, `high` (1 = high-demand), `official_warn`, and one score column for each of the 32 warning combinations. SVM scores are distances, not probabilities |
+| `m3_training_scores.csv` (1,025 rows) | One training | `question`, `model`, `label` (model and settings), `fold`, `rows` (training rows), `train_score` (MAE for hourly, PR-AUC for daily) |
+
+### Settings files in `reports/m3/`
+
+Written by `src/compare.py`.
+
+| File | What is in it |
+| --- | --- |
+| `best_params.json` | For every model: the settings we use, training score, fold score, and the score in each fold (empty for the warning models in fold 2, which has no high days) |
+| `choices.json` | The final choice for the 2026 test: the hourly model, its settings, and the warning rule |
+| `all_params.csv` (205 rows) | Every combination of the fine search: `question`, `model`, `rank` within its model (1 = best), `settings`, `training_score`, `fold_score`, `used` (yes = the settings we use) |
+| `*_wide.*` | The same three files from the wide search (149 combinations, without the `used` column) |
+| `my_tries.csv` | Your own tries with `src/try_params.py`. It appears after the first try |
+
 ## From raw files to processed files
 
 ```

@@ -1,0 +1,32 @@
+{
+  "Ridge": {
+    "alpha": 0.01
+  },
+  "Random Forest": {
+    "min_samples_leaf": 1,
+    "max_features": 0.5
+  },
+  "LightGBM": {
+    "num_leaves": 7,
+    "n_estimators": 2000,
+    "learning_rate": 0.05,
+    "min_child_samples": 20,
+    "colsample_bytree": 0.6,
+    "reg_lambda": 10
+  },
+  "XGBoost": {
+    "max_depth": 6,
+    "n_estimators": 1000,
+    "learning_rate": 0.02,
+    "min_child_weight": 20,
+    "subsample": 0.7,
+    "colsample_bytree": 0.6,
+    "reg_lambda": 10
+  },
+  "CatBoost": {
+    "depth": 4,
+    "iterations": 2000,
+    "learning_rate": 0.05,
+    "l2_leaf_reg": 3
+  }
+}
