@@ -239,6 +239,105 @@ def print_all(a):
     print(a["info"])
 
 
+def check_text(a):
+    """The sentences in comparison.md are written for this result. Stop if one is no longer true."""
+    A, B, w, o = a["tables"]["A"], a["tables"]["B"], a["warn"]["A"], a["warn25"]
+    change = a["spring"] / a["old_late"][a["models"]] - 1
+    order = ["CatBoost", "Average of 3", "Stack", "LightGBM", "XGBoost", "Random Forest", "Ridge"]
+    singles = [m for m in a["models"] if m not in LATE]
+    claims = {
+        "same order on A and B": list(A.sort_values("MAE").index) == list(B.sort_values("MAE").index) == order,
+        "CatBoost, average, LightGBM, forest and Ridge keep their place, from March 15":
+            all(a["spring"].rank()[m] == a["old_late"][a["models"]].rank()[m] for m in order if m not in ("Stack", "XGBoost")),
+        "XGBoost falls from 3 to 5, the stack climbs from 5 to 3": (A["rank_late"]["XGBoost"], a["spring"].rank()["XGBoost"],
+                                                                  A["rank_late"]["Stack"], a["spring"].rank()["Stack"]) == (3, 5, 5, 3),
+        "every model got worse from March 15": (change > 0).all(),
+        "every single model got worse on set A": (A.loc[singles, "MAE"] > A.loc[singles, "fold"]).all(),
+        "top three within 2%": A["MAE"].nsmallest(3).max() / A["MAE"].min() < 1.02,
+        "the forest catches a few more, with one more false alarm": 0 < w["Random Forest"]["caught"] - w[FINAL_WARNING]["caught"] <= 3
+            and w["Random Forest"]["false"] - w[FINAL_WARNING]["false"] == 1,
+        "only the forest reaches 80%": [k for k, v in w.items() if v["recall"] >= 0.8] == ["Random Forest"],
+        "logistic regression: many false alarms": w["Logistic Regression"]["false"] > 30,
+        "recall of all others fell": all(w[k]["recall"] < o[k]["recall"] for k in w if k != "Random Forest"),
+        "forest: lowest training error": A["train"].idxmin() == "Random Forest",
+        "the stack gives the forest no weight": a["info"]["stack_weights"]["Random Forest"] == 0,
+    }
+    wrong = [k for k, ok in claims.items() if not ok]
+    if wrong:
+        sys.exit("STOP: these sentences no longer match the numbers: " + "; ".join(wrong))
+
+
+def write_comparison(a, out):
+    check_text(a)
+    A, B, w, o, info = a["tables"]["A"], a["tables"]["B"], a["warn"]["A"], a["warn25"], a["info"]
+    change = a["spring"] / a["old_late"][a["models"]] - 1
+    singles = [m for m in a["models"] if m not in LATE]
+    grow = (A.loc[singles, "MAE"] / A.loc[singles, "fold"] - 1).sort_values(ascending=False)
+    rf, cat, wt = w["Random Forest"], w[FINAL_WARNING], info["stack_weights"]
+    h = a["sets"]["A"]
+    off = h[(h["date"] >= SPRING)]
+    off_new, off_old = E.mae(off["official_forecast"], off["real_demand"]), a["old_late"]["Official forecast"]
+    e = h[(h["date"] == R.EXAMPLES[2026]) & h["hour"].between(15, 19)]
+    note = "\\* The average and the stack were scored on **folds 2 to 5 only** in 2025. Those folds leave out January to mid-March, the hardest part, so these numbers look too good next to the others."
+    L = ["# Extra comparison: all models on 2026", "",
+         "> **This was done after the final test, only for learning. It changes nothing.** CatBoost and our warning rule stay final.", "",
+         "## The answer, in short", "",
+         f"- **Each hour: CatBoost is still the best model,** with an average error of {n(A.loc[FINAL, 'MAE'])} MW. But the first three are almost equal: the average of 3 has {n(A.loc['Average of 3', 'MAE'])} MW and the stack {n(A.loc['Stack', 'MAE'])} MW.",
+         "- **The order stayed almost the same.** Only the stack and XGBoost changed places.",
+         "- **Every model got worse on all days of 2026.** So the problem is not only CatBoost.",
+         f"- **The warning: Random Forest did a little better than ours.** It caught {rf['caught']} of {rf['high']} high days, and we caught {cat['caught']}. We still do not switch. The reason is at the end.", "",
+         "## What we did", "",
+         "1. We trained every model of milestone 3 once, on the same 709 days as CatBoost, with the settings locked in milestone 3. No tuning.",
+         "2. **Average of 3:** the plain average of LightGBM, XGBoost and CatBoost.",
+         f"3. **Stack:** a weighted sum. The weights come only from the 2025 fold forecasts, without December 31: CatBoost {wt['CatBoost']:.2f}, LightGBM {wt['LightGBM']:.2f}, XGBoost {wt['XGBoost']:.2f}, Ridge {wt['Ridge']:.2f}, Random Forest {wt['Random Forest']:.2f}.",
+         "4. The three warning models use the cutoffs chosen in milestone 3.",
+         "5. The CatBoost forecasts are the ones saved in the final test. It was not tested again.", "",
+         "**From single forecasts to a team, on July 15, 2026.** Before (three of the five models):", ""]
+    L += R.md(["Hour", *S.AVERAGE_OF, "Real demand"], [[q["hour"], *[n(q[m]) for m in S.AVERAGE_OF], n(q["real_demand"])] for _, q in e.iterrows()])
+    L += ["", "After:", ""] + R.md(["Hour", *LATE], [[q["hour"], *[n(q[m]) for m in LATE]] for _, q in e.iterrows()])
+    q = e.iloc[0]
+    L += ["", f"For hour {q['hour']}: ({' + '.join(n(q[m]) for m in S.AVERAGE_OF)}) / 3 = {n(q['Average of 3'])} MW. The stack multiplies each forecast by its weight and adds them up.", "",
+          "## Demand each hour", "",
+          "**MAE** is the average error: add up the errors of all hours and divide by the number of hours. With made-up errors of 100, 300 and 200 MW, it is 200 MW. **MAPE** is the same in percent of the real demand.", "",
+          f"**Set A: all complete days (358 days, {len(h):,} hours)**", ""] + hourly_table(a, "A")
+    L += ["", note, "", f"**Set B: days with an official forecast (332 days, {len(a['sets']['B']):,} hours)**", ""] + hourly_table(a, "B")
+    L += ["", note, "",
+          "- The rank counts only our seven models.",
+          "- **On set B, most models look better than in 2025.** That is because 26 winter days are missing there, not because they improved.",
+          f"- **A low training error does not mean a good model.** Random Forest has the lowest one ({n(A.loc['Random Forest', 'train'])} MW), but is only number 6 on new days. It remembers the days it has seen.",
+          "- The training error of the stack only adds up models that already saw those days. It says little.", "",
+          "![2025 and 2026](charts/comparison.png)", "",
+          "- **What you see:** the error of every model in 2025 (gray) and in 2026 (blue).",
+          f"- **How one point is made:** one blue bar is the average of {len(h):,} hourly errors.",
+          "- **What it means:** the blue bars are longer than the gray ones for every model. For the average and the stack, part of the difference is only the missing winter in their gray bar.", "",
+          "## Did the order stay the same?", "",
+          "To be fair to the average and the stack, this table uses the same part of the year for everyone: from March 15, where fold 2 starts.", ""] + order_table(a)
+    L += ["", "**Almost.** CatBoost stays first, the average second, LightGBM fourth, Random Forest sixth and Ridge last. XGBoost fell from third to fifth, and the stack climbed from fifth to third.", "",
+          "The first five are close together, so their order can easily change by luck.", "",
+          "## Which models got worse?", "",
+          f"**All of them.** From March 15, the errors grew by {change.min():.0%} ({change.idxmin()}) to {change.max():.0%} ({change.idxmax()}). The official forecast also got worse in that time, from {n(off_old)} to {n(off_new)} MW ({off_new / off_old - 1:+.0%}).", "",
+          f"On the whole year, {' and '.join(grow.index[:2])} got worse the most (about {grow.iloc[0]:.0%}), and {grow.index[-1]} the least ({grow.iloc[-1]:.0%}).", "",
+          "All models learned from the same days and use the same inputs. So a likely reason is that 2026 was different from 2024 and 2025. This is not proven.", "",
+          "## The high-demand warning", "",
+          "- **Caught:** a high day, and the model warned. **Missed:** a high day without a warning. **False alarm:** a warning on a normal day.",
+          f"- **Recall** = caught / all high days. For our warning: {cat['caught']} / {cat['high']} = {R.pct(cat['recall'])}.",
+          f"- **Precision** = caught / all warnings. For our warning: {cat['caught']} / {cat['caught'] + cat['false']} = {R.pct(cat['precision'])}.", "",
+          "**Set A: 358 days**", ""] + warning_table(a, "A") + ["", "**Set B: 332 days**", ""] + warning_table(a, "B")
+    L += ["",
+          "- This Random Forest is not the one of the hourly tables. It was trained on whole days and only answers \"high day or not?\".",
+          f"- **Random Forest** caught {rf['caught'] - cat['caught']} more high days than our warning, with 1 more false alarm. It is the only one of our models with a recall of at least 80%.",
+          f"- **SVM** fell from a recall of {o['SVM']['recall']:.0%} to {R.pct(w['SVM']['recall'])}, and **Logistic Regression** from {o['Logistic Regression']['recall']:.0%} to {R.pct(w['Logistic Regression']['recall'])}.",
+          f"- **Logistic Regression** also gives {w['Logistic Regression']['false']} false alarms.",
+          "- **The official forecast** is still clearly the best warning.", "",
+          "## Why we do not switch", "",
+          f"Random Forest won the warning by {rf['caught'] - cat['caught']} days out of {rf['high']}. That can be luck: in 2025 our warning caught 2 more than Random Forest.", "",
+          "More important: 2026 was our exam. If we pick the winner after seeing the exam, its score is no longer a fair test. We would need a new year to know if it is really better.", "",
+          "**What we can learn for a next version:** Random Forest is worth another look as a warning, tested on days that nobody has seen yet.", "",
+          "---", "",
+          f"Made by `src/extra_compare.py`. The forecasts were made once, on {info['run_at']}, with the code of commit `{info['commit']}`. The final results are in [report.md](report.md).", ""]
+    (out / "comparison.md").write_text("\n".join(L))
+
+
 def main():
     if "--rehearsal" in sys.argv:
         x, d = T.load_tables()                       # cut at the end of 2025
@@ -252,7 +351,8 @@ def main():
     if "--report" in sys.argv:
         a = analyse(2026, OUT)
         chart(a, OUT / "charts" / "comparison.png")
-        print_all(a)
+        write_comparison(a, OUT)
+        print("Wrote comparison.md and charts/comparison.png in reports/m4/")
         return
     why = refuse()
     if why:

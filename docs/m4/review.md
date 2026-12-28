@@ -46,8 +46,25 @@ The answers are at the bottom of this file.
 
 | Date | Question | Answer |
 | --- | --- | --- |
+| 2026-12-27 | Why do we not switch if another model wins on 2026? | 2026 was our exam, and an exam is fair only if we choose before we see it. If we test 7 models and then take the winner, a part of its win is luck, and we have no new year left to check it. A real example: as a warning, Random Forest caught 56 of 69 high days in 2026 and ours caught 54. But in 2025 ours caught 46 of 54 and Random Forest 44. A difference of 2 days goes both ways. A good idea from 2026 can be tried in a next version, but it must be tested on days nobody has seen yet. |
 
-No questions yet. Tell me which ones to add.
+## Extra comparison, after the final test
+
+Added and approved on 2026-12-27, only for learning. **It changes no choice.** The full story is in `reports/m4/comparison.md`.
+
+| What we needed | Done? | Where to see it |
+| --- | --- | --- |
+| All models trained once with the locked settings and cutoffs | ✅ 5 hourly models, average, stack, 3 warning models | `reports/m4/comparison_run_2026.json` |
+| Tested on 2025 first, then committed | ✅ all 8 models equal to fold 1, difference 0.0; commit `41e6507` | `test_every_model_gives_the_same_forecasts_as_fold_1` |
+| Stack weights only from 2025 folds, without December 31 | ✅ | `test_stack_weights_ignore_dec_31_but_use_dec_30` |
+| 2026 run once; CatBoost not tested again | ✅ its forecasts are read from the final test | `test_same_hours_and_days_as_the_final_test` |
+| Files of the final test not changed | ✅ no difference to commit `1ca5cc1` | `test_final_test_files_are_unchanged` |
+| All tests pass, old and new | ✅ 94 passed | `.venv/bin/python -m pytest` |
+
+- **Each hour:** CatBoost stays first (890 MW), then the average (895) and the stack (901). Every model got worse on all days of 2026.
+- **Warning:** Random Forest caught 56 of 69 high days and ours 54. We do not switch.
+- **Added by me:** a table from March 15 only, because the average and the stack have no 2025 score before that. This was decided before the 2026 run.
+- **One problem on the way:** the first rehearsal failed for XGBoost by 0.0017 MW. The forecasts were the same; only the number format was different. It was fixed before the 2026 run.
 
 ---
 

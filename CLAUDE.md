@@ -100,7 +100,8 @@ This is the final list of models and techniques. Do not add more.
 - **SVM** is only for the warning question, and its output is a score, not a probability.
 - **1% rule for settings:** after the wide search (149 combinations) came one fine search (205). A model's settings change only if the fold score is at least 1% better.
 - **Locked:** the choices in `reports/m3/choices.json` are final for the 2026 test. No more tuning. `src/try_params.py` is only for learning and never changes them.
-- **Milestone 4:** plan approved on 2026-12-27. The 2026 test runs once, with `src/final_test.py`.
+- **Milestone 4:** the 2026 test ran once on 2026-12-27, with `src/final_test.py`. Do not run it again.
+- **Extra comparison:** `reports/m4/comparison.md` shows the other models on 2026. It is only for learning and changes no choice.
 
 The official forecast gives only yes or no for high-demand days, so compare with it on precision and recall. Do not use accuracy: always saying "no" would score about 90%.
 
@@ -174,7 +175,7 @@ data/
   raw/              # CSV files, not in git
   processed/        # cleaned data, not in git
 src/                # load.py, explore.py, features.py, train.py, stack.py, evaluate.py, compare.py, try_params.py,
-                    # final_test.py, final_report.py
+                    # final_test.py, final_report.py, extra_compare.py
 tests/
 docs/
   VERSION2_IDEAS.md

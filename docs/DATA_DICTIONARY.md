@@ -99,6 +99,9 @@ Written once by `src/final_test.py`, in `reports/m4/` and in git, so the app can
 | `days_2026.csv` (358 rows) | One complete day | `date`, `real_peak`, `our_peak`, `official_peak`, `limit`, `above_limit` (our highest hour minus the limit), `high` (1 = high-demand), `our_warning`, `official_warning` (empty on 26 days) |
 | `importance_2026.csv` (45 rows) | One input mixed up once | `input`, `repeat` (1 to 5), `mae_grows_by` (MW) |
 | `run_2026.json` | – | When the test ran, the commit, the settings, the training days and the limit |
+| `comparison_hours_2026.csv` (8,591 rows) | One hour of a complete day | Extra comparison, by `src/extra_compare.py`: the columns of `predictions_2026.csv`, but one forecast column (MW) per model, plus `Average of 3` and `Stack` |
+| `comparison_days_2026.csv` (358 rows) | One complete day | Extra comparison: `real_peak`, `limit`, `high`, and the warning (1 = yes) of each model. The `score` columns are what the cutoffs are compared with |
+| `comparison_run_2026.json` | – | Extra comparison: when it ran, the commit, training errors, stack weights and cutoffs |
 
 ## From raw files to processed files
 

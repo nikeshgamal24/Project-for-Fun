@@ -1,0 +1,26 @@
+{
+  "note": "Extra comparison for learning, made after the final test. It changes no choice.",
+  "commit": "41e6507",
+  "run_at": "2026-12-27 19:59",
+  "training_mae": {
+    "Ridge": 1259.4,
+    "Random Forest": 232.7,
+    "LightGBM": 588.6,
+    "XGBoost": 465.2,
+    "CatBoost": 515.0,
+    "Average of 3": 510.4,
+    "Stack": 542.8
+  },
+  "stack_weights": {
+    "Ridge": 0.08061934071898955,
+    "Random Forest": 0.0,
+    "LightGBM": 0.32620492229188486,
+    "XGBoost": 0.2100066959753437,
+    "CatBoost": 0.38613908871522823
+  },
+  "warning_cutoffs": {
+    "Logistic Regression": 0.578184,
+    "Random Forest": 0.797739,
+    "SVM": 0.970177
+  }
+}

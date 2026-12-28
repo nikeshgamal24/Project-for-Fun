@@ -87,3 +87,56 @@ def test_final_test_files_are_unchanged():
              "reports/m4/report.md", "reports/m4/details.md"] + [f"reports/m4/{f.format(y=2026)}" for f in X.FILES]
     out = subprocess.run(["git", "diff", "--name-only", "1ca5cc1", "--", *files], cwd=ROOT, check=True, capture_output=True, text=True)
     assert out.stdout == ""         # 1ca5cc1 = the commit with the approved milestone 4 results
+
+
+# ---------- after the run: the saved results ----------
+
+needs_run = pytest.mark.skipif(not (X.OUT / "comparison_hours_2026.csv").exists(), reason="run src/extra_compare.py first")
+
+
+@pytest.fixture(scope="module")
+def result():
+    return M.analyse(2026, X.OUT)
+
+
+@needs_run
+def test_the_2026_comparison_refuses_to_run_again():
+    assert "already exists" in M.refuse(status="")
+
+
+@needs_run
+def test_same_hours_and_days_as_the_final_test(result):
+    a, days, _, _ = R.read(2026, X.OUT)
+    h = result["sets"]["A"]
+    assert h["utc_end"].equals(a["utc_end"]) and h["real_demand"].equals(a["real_demand"])
+    assert h["CatBoost"].equals(a["our_forecast"])                    # the forecasts of the final test
+    assert result["days"]["date"].equals(days["date"]) and result["days"][M.FINAL_WARNING].equals(days["our_warning"])
+    assert len(result["sets"]["B"]) == 7967 and h[result["models"]].notna().all().all()
+
+
+@needs_run
+def test_saved_teams_weights_and_warnings(result, m3):
+    r, labels, cutoffs = m3
+    h, d, info = result["sets"]["A"], result["days"], result["info"]
+    assert info["stack_weights"] == M.stack_weights(r, labels, X.PERIODS[2026]["test_start"])
+    again = M.add_teams(h[list(labels)], info["stack_weights"])
+    assert np.allclose(again[M.LATE], h[M.LATE])
+    for m, c in cutoffs.items():
+        assert info["warning_cutoffs"][m] == c and ((d["score " + m] >= c).astype(int) == d[m]).all()
+
+
+@needs_run
+def test_scores_calculated_another_way(result):
+    h = result["sets"]["A"]
+    for m in result["models"]:
+        assert result["tables"]["A"].loc[m, "MAE"] == pytest.approx(sum(abs(h[m] - h["real_demand"])) / 8591)
+    d = result["days"]
+    for m, s in result["warn"]["A"].items():
+        pairs = list(zip(d["high"], d[m]))
+        assert (s["caught"], s["missed"], s["false"]) == (pairs.count((1, 1)), pairs.count((1, 0)), pairs.count((0, 1)))
+
+
+@needs_run
+def test_comparison_report_is_up_to_date(result, tmp_path):
+    M.write_comparison(result, tmp_path)          # also stops if a sentence does not match the numbers
+    assert (tmp_path / "comparison.md").read_text() == (X.OUT / "comparison.md").read_text()
