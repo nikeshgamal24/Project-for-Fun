@@ -89,6 +89,17 @@ Written by `src/compare.py`.
 | `*_wide.*` | The same three files from the wide search (149 combinations, without the `used` column) |
 | `my_tries.csv` | Your own tries with `src/try_params.py`. It appears after the first try |
 
+## Files of milestone 4
+
+Written once by `src/final_test.py`, in `reports/m4/` and in git, so the app can use them. `src/final_report.py` only reads them. The same files for the 2025 rehearsal are in `data/processed/m4_rehearsal/`.
+
+| File | One row is | Columns |
+| --- | --- | --- |
+| `predictions_2026.csv` (8,591 rows) | One hour of a complete day | `utc_end`, `date`, `hour` (hour ending), `real_demand`, `our_forecast`, `official_forecast` (empty on 26 days), `baseline`, all in MW |
+| `days_2026.csv` (358 rows) | One complete day | `date`, `real_peak`, `our_peak`, `official_peak`, `limit`, `above_limit` (our highest hour minus the limit), `high` (1 = high-demand), `our_warning`, `official_warning` (empty on 26 days) |
+| `importance_2026.csv` (45 rows) | One input mixed up once | `input`, `repeat` (1 to 5), `mae_grows_by` (MW) |
+| `run_2026.json` | – | When the test ran, the commit, the settings, the training days and the limit |
+
 ## From raw files to processed files
 
 ```

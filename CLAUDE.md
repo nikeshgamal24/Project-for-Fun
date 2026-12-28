@@ -160,7 +160,7 @@ Each milestone has its own folder in `docs/` and in `reports/`:
 
    **STOP** until I approve, then commit to git.
 
-**Status:** [x] 1  [x] 2  [x] 3  [ ] 4  [ ] 5
+**Status:** [x] 1  [x] 2  [x] 3  [x] 4  [ ] 5
 
 ## 9. Folders
 

@@ -158,3 +158,68 @@ def test_2025_numbers_are_the_milestone_3_numbers():
 def test_choices_json_is_the_committed_one():
     out = subprocess.run(["git", "diff", "HEAD", "--stat", "--", str(X.CHOICES)], cwd=ROOT, capture_output=True, text=True)
     assert out.stdout == ""
+
+
+# ---------- after the test: the saved results ----------
+
+needs_result = pytest.mark.skipif(not (X.OUT / "predictions_2026.csv").exists(), reason="run src/final_test.py first")
+
+
+@pytest.fixture(scope="module")
+def result():
+    return R.analyse(2026, X.OUT)
+
+
+@needs_result
+def test_the_real_test_refuses_to_run_again():
+    assert "already exist" in X.refuse(status="")
+
+
+@needs_result
+def test_run_used_the_locked_choices_and_the_right_days(result):
+    run = result["run"]
+    assert (run["model"], run["settings"]) == X.locked()
+    assert run["train_last_day"] == "2025-12-30" and run["train_days"] == 709 and round(run["limit"]) == 31276
+    assert (len(result["days"]), len(result["db"]), len(result["db2"])) == (358, 332, 331)
+    assert (len(result["a"]), len(result["b"]), len(result["b2"])) == (8591, 7967, 7943)
+
+
+@needs_result
+def test_saved_real_values_are_the_ones_in_the_data(result, h):
+    """Real demand, official forecast and last week's demand in the app file were not changed."""
+    a = result["a"].merge(F.build_hourly(h), on="utc_end", suffixes=("", "_x"))
+    assert len(a) == 8591
+    for saved, source in (("real_demand", "demand"), ("official_forecast", "forecast"), ("baseline", "baseline_x")):
+        assert np.array_equal(a[saved], a[source], equal_nan=True)
+
+
+@needs_result
+def test_day_file_matches_the_hour_file(result):
+    again = X.days_table(result["a"], F.high_limit(F.build_daily(F.load_hourly()), P26))
+    d = result["days"]
+    for c in ("real_peak", "our_peak", "official_peak", "high", "our_warning", "above_limit"):
+        assert np.allclose(again[c], d[c], equal_nan=True, atol=0.002), c
+    assert again["official_warning"].astype(float).equals(d["official_warning"].astype(float))
+
+
+@needs_result
+def test_scores_calculated_another_way(result):
+    a = result["a"]
+    err = (a["our_forecast"] - a["real_demand"]).to_numpy()
+    s = result["sa"].loc["CatBoost"]
+    assert s["MAE"] == pytest.approx(sum(abs(err)) / len(err)) and s["RMSE"] == pytest.approx((sum(err ** 2) / len(err)) ** 0.5)
+    peak = a.groupby("date")[["real_demand", "our_forecast"]].max()
+    lim = result["days"]["limit"].iloc[0]
+    caught = ((peak["real_demand"] >= lim) & (peak["our_forecast"] >= lim)).sum()
+    assert result["wa"]["caught"] == caught and result["wa"]["high"] == (peak["real_demand"] >= lim).sum()
+
+
+@needs_result
+def test_reports_are_up_to_date_and_making_them_changes_no_forecast(result, tmp_path):
+    before = {f: (X.OUT / f.format(y=2026)).read_bytes() for f in X.FILES}
+    f = R.facts(result, R.folds_2025())        # also stops if a sentence does not match the numbers
+    R.write_report(result, f, tmp_path)
+    R.write_details(result, f, tmp_path)
+    for name in ("report.md", "details.md"):
+        assert (tmp_path / name).read_text() == (X.OUT / name).read_text(), name
+    assert before == {f: (X.OUT / f.format(y=2026)).read_bytes() for f in X.FILES}

@@ -1,0 +1,46 @@
+input,repeat,mae_grows_by
+Temperature (with heating and cooling degrees),1,3240.9301327155918
+Temperature (with heating and cooling degrees),2,3222.4259767804197
+Temperature (with heating and cooling degrees),3,3220.844160435291
+Temperature (with heating and cooling degrees),4,3241.0207673634886
+Temperature (with heating and cooling degrees),5,3249.2211070542735
+Humidity,1,321.05539625372353
+Humidity,2,317.59739563921653
+Humidity,3,321.8056399364136
+Humidity,4,327.15752172565794
+Humidity,5,316.72766540325824
+Hour,1,1075.3620656653857
+Hour,2,1066.126492477624
+Hour,3,1081.8527203107067
+Hour,4,1098.5009630668776
+Hour,5,1049.4379148564203
+Weekday,1,283.2744933715803
+Weekday,2,291.79174579546475
+Weekday,3,268.2500051534457
+Weekday,4,278.6026696243114
+Weekday,5,278.0289672310696
+Month,1,171.29210538061807
+Month,2,184.76348639084063
+Month,3,173.52261914223755
+Month,4,170.61847428807937
+Month,5,175.17232419777588
+Holiday,1,29.139702302082014
+Holiday,2,28.00670812999215
+Holiday,3,29.160092579719276
+Holiday,4,27.190529990204027
+Holiday,5,31.48228960443248
+"Same hour, 2 days before",1,418.94415698513535
+"Same hour, 2 days before",2,420.8088738294532
+"Same hour, 2 days before",3,420.9194823228704
+"Same hour, 2 days before",4,425.29605392492954
+"Same hour, 2 days before",5,417.39227366406203
+"Same hour, 7 days before",1,150.20214779894695
+"Same hour, 7 days before",2,150.0605725106916
+"Same hour, 7 days before",3,150.64226719813541
+"Same hour, 7 days before",4,146.00904627950626
+"Same hour, 7 days before",5,148.1515077181316
+Average of the last complete week,1,50.10836233000737
+Average of the last complete week,2,54.799650767524554
+Average of the last complete week,3,47.437990865057145
+Average of the last complete week,4,42.89866528682239
+Average of the last complete week,5,46.84500877252617
