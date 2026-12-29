@@ -342,3 +342,22 @@ STOP. Wait for me to say "milestone approved". Then tick the boxes in section 9,
 - EIA API: https://www.eia.gov/opendata/documentation.php
 - Open-Meteo Previous Runs: https://open-meteo.com/en/docs/previous-runs-api
 - Duke Energy combination: https://www.wspa.com/news/duke-energy-announces-start-of-combined-electric-services-in-carolinas/
+
+## 15. Milestone 4.1: a better high-demand warning (added 2026-12-27, not started)
+
+Version 1 is finished: CatBoost, warning if our highest hour is at or above the limit. On 2026 it caught 54 of 69 high-demand days (78%), below our goal of 80%. On high days, our highest hour was 838 MW too low on average. These ideas could help:
+
+| Idea | In simple words | Why |
+| --- | --- | --- |
+| Safety margin | Warn a bit earlier, for example at the limit minus some MW | Our highest hours are too low. It will also give more false alarms |
+| Quantile loss | Train the model to aim a little high instead of at the middle | Missing a high day is the worse mistake |
+| Monthly training | Train again every month with the newest days | From May 2026 on we were too low every month |
+| Random Forest warning | Use the daily Random Forest as the warning | It caught 56 of 69 high days in 2026. That is only 2 more, so it can be luck |
+| Better clues | New inputs, for example the coldest hour of the day or how fast the temperature changes | 5 days in 2026 had hours colder than any training hour |
+
+**Rules for a fair test:**
+
+- Choose the margin, the settings and the model only with data up to the end of 2026.
+- 2026 has been seen, so it may be used for training and choosing, but **not** as the final test again.
+- **Test once on 2027 data.** Write the plan before looking at any 2027 result.
+- Section 4 says that Duke combines its two Carolinas utilities on January 1, 2027. Check first that `DUK`, `CPLE` and `CPLW` still exist in the EIA files and mean the same.

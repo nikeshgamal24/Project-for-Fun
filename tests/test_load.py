@@ -76,6 +76,7 @@ def test_charts_use_training_years_only():
 
 # ---- checks on the real data ----
 
+@pytest.mark.skipif(not list((ROOT / "data" / "raw").glob("*.csv")), reason="the raw EIA files are not in git")
 def test_raw_files_unchanged():
     for line in (ROOT / "reports" / "m1" / "raw_checksums.sha256").read_text().splitlines():
         digest, name = line.split()

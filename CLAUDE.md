@@ -168,7 +168,11 @@ Each milestone has its own folder in `docs/` and in `reports/`:
 ```
 CLAUDE.md
 README.md
-requirements.txt
+HOW_TO_RUN.md       # the app, step by step
+requirements.txt    # only what the app needs
+requirements-full.txt  # everything: app, training, tests
+LICENSE             # MIT
+.streamlit/         # look of the app
 app.py              # Streamlit
 my_params.json      # my own settings to try, never overwritten by a script
 data/

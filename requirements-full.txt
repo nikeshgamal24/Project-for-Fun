@@ -1,0 +1,11 @@
+# Everything: the app, the training and the tests.
+-r requirements.txt
+catboost==1.2.10
+holidays==0.111
+lightgbm==4.7.0
+matplotlib==3.11.2
+numpy==2.5.5
+pytest==9.2.0
+requests==2.34.2
+scikit-learn==1.10.0
+xgboost==3.5.0
